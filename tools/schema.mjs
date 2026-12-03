@@ -10,13 +10,15 @@ const DIR = process.argv[2];
 if (!DIR) throw new Error("укажи папку сайта");
 const ORIGIN = "https://veganguide.help";
 const SITE_ID = ORIGIN + "/#website";
+// второе имя сайта: помогает Google связать название с этим доменом (Google: «Provide a site name»)
+const SITE_ALT = ["Гайд по веганскому питанию", "veganguide.help"];
 const AUTHOR = {
   "@type": "Person",
   "@id": ORIGIN + "/#author",
   name: "Лёша Лагодич",
   jobTitle: "Тренер по силовой и кондиционной подготовке",
   description: "Веган с 2021 года",
-  sameAs: ["https://www.instagram.com/britvalagodich"],
+  sameAs: ["https://www.instagram.com/britvalagodich", "https://www.threads.com/@britvalagodich"],
 };
 // главы, которые целиком одна статья (остальные главы — оглавление своих страниц)
 const ARTICLE_CHAPTERS = ["res", "minds"];
@@ -53,7 +55,7 @@ for (const { p, lastmod } of pages) {
   let graph;
   if (!seg.length) {
     graph = [
-      { "@type": "WebSite", "@id": SITE_ID, url, name: d.h1, description: d.desc, inLanguage: "ru", author: { "@id": AUTHOR["@id"] }, publisher: { "@id": AUTHOR["@id"] } },
+      { "@type": "WebSite", "@id": SITE_ID, url, name: d.h1, alternateName: SITE_ALT, description: d.desc, inLanguage: "ru", author: { "@id": AUTHOR["@id"] }, publisher: { "@id": AUTHOR["@id"] } },
       AUTHOR,
     ];
   } else {
