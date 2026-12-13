@@ -1,0 +1,36 @@
+# PDF-версия гайда: собирается после каждой успешной выкладки сайта и кладётся в релиз «pdf».
+# Ссылка на сайте всегда одна: /releases/download/pdf/veganguide.pdf. Если сборка PDF упадёт, сайт это не затронет.
+name: PDF
+on:
+  workflow_run:
+    workflows: ["Deploy"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: pdf, cancel-in-progress: true }
+jobs:
+  pdf:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: mkdir _site && unzip -q site.zip -d _site
+      - run: node tools/postbuild.mjs _site
+      - run: npm i --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+      - run: node tools/pdf.mjs _site veganguide.pdf
+      - name: Релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="PDF-версия гайда veganguide.help, собрана $(date -u +%Y-%m-%d). Самая свежая версия всегда на сайте."
+          if gh release view pdf >/dev/null 2>&1; then
+            gh release upload pdf veganguide.pdf --clobber
+            gh release edit pdf --notes "$NOTES"
+          else
+            gh release create pdf veganguide.pdf --title "Гайд в PDF" --notes "$NOTES" --latest
+          fi
