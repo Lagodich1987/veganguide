@@ -17,3 +17,12 @@ for (const f of fs.readdirSync(SRC)) {
   n++;
 }
 console.log("готовые файлы в корне:", n);
+
+// /sitemap.txt — те же адреса, что в sitemap.xml, по одному в строке (формат, который Google тоже принимает).
+// Делается из готовой sitemap.xml, поэтому всегда с ней совпадает. Согласовано с Лёшей 13.12.2026 как проверка:
+// Google не забирает sitemap.xml, хотя файл корректен и Bing его читает.
+const sm = fs.readFileSync(path.join(DIR, "sitemap.xml"), "utf8");
+const urls = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+if (urls.length < 200) throw new Error("в sitemap.xml подозрительно мало адресов: " + urls.length);
+fs.writeFileSync(path.join(DIR, "sitemap.txt"), urls.join("\n") + "\n");
+console.log("sitemap.txt: адресов", urls.length);
