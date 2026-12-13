@@ -75,7 +75,7 @@ const canon = () => page.evaluate(() => document.querySelector('link[rel="canoni
 const loc = () => page.evaluate(() => location.pathname);
 
 await page.goto(B + "/");
-await page.click('a.chap[href="/train/"]'); ok(await loc() === "/train/", "клик по главе: " + await loc());
+await page.click('#app a[href="/train/"] >> nth=0'); ok(await loc() === "/train/", "клик по главе: " + await loc());
 await page.click('a[href="/train/lifting/"]'); ok(await loc() === "/train/lifting/", "клик по теме");
 ok((await page.title()).startsWith("Силовые как забота о себе · Тренировки"), "title новой страницы: " + await page.title());
 ok(await canon() === ORIGIN + "/train/lifting/", "canonical новой страницы");
@@ -113,7 +113,7 @@ await page.click('#srout a[href="#train-lifting"]'); ok(await loc() === "/train/
 await page.click("#bbsearch");
 await page.fill("#srq", "тофу"); await page.waitForTimeout(250); ok(await page.locator("#srout a").count() > 3, "поиск по «тофу»");
 // несуществующий адрес
-const r404 = await page.goto(B + "/net-takoi-stranicy/"); ok(r404.status() === 404, "404"); ok(await page.locator("#app a.chap").count() > 5, "на 404 нет оглавления");
+const r404 = await page.goto(B + "/net-takoi-stranicy/"); ok(r404.status() === 404, "404"); ok(await page.locator('#app a[href^="/"]').count() > 5, "на 404 нет оглавления");
 ok(!errs.length, "ошибки в консоли: " + errs.join(" | "));
 
 // ---------- картинка «до/после» ----------

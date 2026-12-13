@@ -19,7 +19,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 // главным для поисковика считается адрес самой главы.
 const TASTE_SECTIONS = ["tastes", "umami", "meaty", "marinades", "spices", "sauces", "boosters"];
 function canon(p) {
-  let m = p.match(/^\/(res|minds)\/[^/]+\/$/) || p.match(/^\/(dishes)\/cat[^/]*\/$/);
+  let m = p.match(/^\/(res|minds|tired)\/[^/]+\/$/) || p.match(/^\/(dishes)\/cat[^/]*\/$/);
   if (!m) { const t = p.match(/^\/(taste)\/([^/]+)\/$/); if (t && TASTE_SECTIONS.includes(t[2])) m = t; }
   if (m) return "/" + m[1] + "/";
   if (p === "/author/" || p === "/404.html") return "/";
@@ -30,9 +30,11 @@ function canon(p) {
 const src = fs.readFileSync(SRC, "utf8");
 const styles = [...src.matchAll(/<style>([\s\S]*?)<\/style>/g)];
 const scripts = [...src.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-if (styles.length !== 2 || scripts.length !== 1) throw new Error("неожиданная структура исходника");
+if (styles.length !== 2 || scripts.length < 1 || scripts.length > 2) throw new Error("неожиданная структура исходника");
 const css = styles[1][1];
 let js = scripts[0][1];
+// второй, маленький скрипт (кнопка «наверх» в дизайне «Тарелка») идёт в конец app.js как есть
+const jsTail = scripts.length > 1 ? "\n" + scripts[1][1] : "";
 
 function once(a, b) {
   const n = js.split(a).length - 1;
@@ -54,11 +56,11 @@ const PREFIX = `
 function P2H(){var p=location.pathname.replace(/^\\/+|\\/+$/g,"");if(!p||p==="index.html"||p==="404.html")return "";var s=p.split("/");return "#"+s[0]+(s[1]?"-"+s.slice(1).join("-"):"")}
 function H2P(h){h=(h||"").replace(/^#/,"");if(!h)return "/";var k=h.indexOf("-");return k<0?"/"+h+"/":"/"+h.slice(0,k)+"/"+h.slice(k+1)+"/"}
 function NAV(h,repl){var p=H2P(h);if(p!==location.pathname){history[repl?"replaceState":"pushState"](null,"",p)}go()}
-function CANON(p){var m=p.match(/^\\/(res|minds)\\/[^\\/]+\\/$/)||p.match(/^\\/(dishes)\\/cat[^\\/]*\\/$/)||p.match(/^\\/(taste)\\/(?:${TASTE_SECTIONS.join("|")})\\/$/);return m?"/"+m[1]+"/":(p==="/404.html"||p==="/author/"?"/":p)}
-function META(){var p=location.pathname,m=p.match(/^\\/(res|minds)\\/[^\\/]+\\/$/),c="https://veganguide.help"+CANON(p);var l=document.querySelector('link[rel="canonical"]');if(l)l.setAttribute("href",c);var o=document.querySelector('meta[property="og:url"]');if(o)o.setAttribute("content",c);var rm=p.match(/^\\/([a-z]+)\\/([^\\/]+)\\/$/),h1=document.querySelector("#app h1")||document.querySelector("#app .dhead h2")||document.querySelector("#app h2");if(rm&&!m&&h1&&!(rm[1]==="dishes"&&rm[2].indexOf("cat")===0)){var cn=document.title.split(" · ")[0],hd=h1.textContent.trim();document.title=hd+(rm[1]==="research"?" · Исследования":(cn&&cn!==hd&&cn.indexOf("Гайд")!==0?" · "+cn:""))+" · Гайд по веганскому питанию и жизни"}var t=document.querySelector('meta[property="og:title"]');if(t)t.setAttribute("content",document.title)}
+function CANON(p){var m=p.match(/^\\/(res|minds|tired)\\/[^\\/]+\\/$/)||p.match(/^\\/(dishes)\\/cat[^\\/]*\\/$/)||p.match(/^\\/(taste)\\/(?:${TASTE_SECTIONS.join("|")})\\/$/);return m?"/"+m[1]+"/":(p==="/404.html"||p==="/author/"?"/":p)}
+function META(){var p=location.pathname,m=p.match(/^\\/(res|minds|tired)\\/[^\\/]+\\/$/),c="https://veganguide.help"+CANON(p);var l=document.querySelector('link[rel="canonical"]');if(l)l.setAttribute("href",c);var o=document.querySelector('meta[property="og:url"]');if(o)o.setAttribute("content",c);var rm=p.match(/^\\/([a-z]+)\\/([^\\/]+)\\/$/),h1=document.querySelector("#app h1")||document.querySelector("#app .dhead h2")||document.querySelector("#app h2");if(rm&&!m&&h1&&!(rm[1]==="dishes"&&rm[2].indexOf("cat")===0)){var cn=document.title.split(" · ")[0],hd=h1.textContent.trim();document.title=hd+(rm[1]==="research"?" · Исследования":(cn&&cn!==hd&&cn.indexOf("Гайд")!==0?" · "+cn:""))+" · Гайд по веганскому питанию и жизни"}var t=document.querySelector('meta[property="og:title"]');if(t)t.setAttribute("content",document.title)}
 function LINKS(){var as=document.querySelectorAll('a[href^="#"]');for(var i=0;i<as.length;i++){as[i].setAttribute("href",H2P(as[i].getAttribute("href")))}}
 `;
-js = PREFIX + js;
+js = PREFIX + js + jsTail;
 const VER = crypto.createHash("sha256").update(css).update(js).digest("hex").slice(0, 8);
 
 // ---------- 2. каркас папки ----------
@@ -159,12 +161,17 @@ for (const p of Object.keys(pages).sort()) {
   else {
     // новая страница берёт шапку у соседки по главе
     const sib = Object.keys(pages).find((q) => q !== p && q.startsWith("/" + p.split("/")[1] + "/") && q.split("/").length === p.split("/").length && fs.existsSync(path.join(OLD, q, "index.html")) && canon(q) === q);
-    head = headOf(fs.readFileSync(path.join(OLD, sib, "index.html"), "utf8"));
+    // если у страницы нет соседки (новая глава или приложение), берём шапку у любой старой страницы той же глубины
+    const donor = sib || Object.keys(pages).find((q) => q !== p && q.split("/").length === p.split("/").length && fs.existsSync(path.join(OLD, q, "index.html")) && canon(q) === q);
+    if (!donor) throw new Error("не у кого взять шапку для новой страницы: " + p);
+    head = headOf(fs.readFileSync(path.join(OLD, donor, "index.html"), "utf8"));
     if (!r.desc) throw new Error("у новой страницы нет описания: " + p);
     head = setMeta(head, /(<meta name="description" content=")[^"]*(">)/, esc(r.desc));
     head = setMeta(head, /(<meta property="og:description" content=")[^"]*(">)/, esc(r.desc));
-    head = setMeta(head, /(<meta property="og:image" content=")[^"]*(">)/, `${ORIGIN}/og/${slug(p)}.jpg`);
-    head = setMeta(head, /(<meta name="twitter:image" content=")[^"]*(">)/, `${ORIGIN}/og/${slug(p)}.jpg`);
+    // дубль-адрес (раздел внутри главы) берёт картинку главной страницы главы
+    const ogp = canon(p) !== p && canon(p) !== "/" ? canon(p) : p;
+    head = setMeta(head, /(<meta property="og:image" content=")[^"]*(">)/, `${ORIGIN}/og/${slug(ogp)}.jpg`);
+    head = setMeta(head, /(<meta name="twitter:image" content=")[^"]*(">)/, `${ORIGIN}/og/${slug(ogp)}.jpg`);
     report.created.push(p);
   }
   const oldTitle = (head.match(/<title>([^<]*)<\/title>/) || [])[1];

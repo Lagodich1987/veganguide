@@ -2,7 +2,7 @@
 // Скачивает с npm шрифты Fontsource (те же файлы, что раздаёт Google Fonts) строго заданных версий
 // с проверкой контрольной суммы, кладёт нужные .woff2 в /fonts/ и меняет в <head> каждой страницы
 // ссылку на Google Fonts на свой /fonts/fonts.css. Набор начертаний тот же, что запрашивался у Google:
-// Unbounded 500 и 700; Literata 400 и 600, курсив 400 (с оптическим размером); Onest 400, 500, 600, 700.
+// Rubik 500, 700, 800; Golos Text 400–700; Oswald 500 и 700; IBM Plex Mono 400 и 600 (дизайн «Тарелка», с 13.12.2026).
 // Каждое начертание — отдельное правило с одним весом, как у Google, чтобы вид страниц не изменился.
 import fs from "node:fs";
 import path from "node:path";
@@ -15,17 +15,17 @@ if (!DIR) throw new Error("укажи папку сайта");
 const GOOGLE = /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>\n<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?[^"]*">\n/;
 
 const PKGS = [
-  { tgz: "https://registry.npmjs.org/@fontsource/unbounded/-/unbounded-5.3.0.tgz", sha512: "pPD6hsTnjoQRr6pCsqMHbHBfauB4LZygCNQEUJHu+CO2wzDFHqELEFSG7sTwo5Z5Gr4q3OK0fIILOXBJDv6lcw==" },
-  { tgz: "https://registry.npmjs.org/@fontsource-variable/onest/-/onest-5.3.1.tgz", sha512: "xaaw6G4HDB2/RczsWLD/2bnib4ykmQlTlBUN3GOEOiyErilZukQWVJG95h9zwAy0i8KY+QzDa+COPfqhI72Acw==" },
-  { tgz: "https://registry.npmjs.org/@fontsource-variable/literata/-/literata-5.3.0.tgz", sha512: "1Jw7xvOcoGyB83lxB2nG4bfNbqtX2/TTbdh9sHAOmU064SvmSdulDtA5RBu5JYWf64fdaKX7xU+z3GO1T2bCHA==" },
+  { tgz: "https://registry.npmjs.org/@fontsource/rubik/-/rubik-5.3.1.tgz", sha512: "QU6umDA1tqXYF9ryLhGa7VzA2BIV6fsALfEICmj4B89N+x4cT9utW07gm1JE0raPl3FqPfbnrXoLUGEKNaiksA==" },
+  { tgz: "https://registry.npmjs.org/@fontsource/golos-text/-/golos-text-5.3.1.tgz", sha512: "/t2EtyLC18NR4LiE2r1vbUbcnJyVVovmIkiNZsc1e8xon1BR76xmHLzGiiclP8EP31Vfw2kfyEUpdtuFPvn7Vg==" },
+  { tgz: "https://registry.npmjs.org/@fontsource/oswald/-/oswald-5.3.1.tgz", sha512: "O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==" },
+  { tgz: "https://registry.npmjs.org/@fontsource/ibm-plex-mono/-/ibm-plex-mono-5.3.2.tgz", sha512: "FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==" },
 ];
 // откуда брать правила и какие веса из них сделать
 const FACES = [
-  { pkg: 0, css: "500.css", family: "Unbounded", weights: [500] },
-  { pkg: 0, css: "700.css", family: "Unbounded", weights: [700] },
-  { pkg: 1, css: "wght.css", family: "Onest", weights: [400, 500, 600, 700] },
-  { pkg: 2, css: "opsz.css", family: "Literata", weights: [400, 600] },
-  { pkg: 2, css: "opsz-italic.css", family: "Literata", weights: [400] },
+  ...[500, 700, 800].map((w) => ({ pkg: 0, css: w + ".css", family: "Rubik", weights: [w] })),
+  ...[400, 500, 600, 700].map((w) => ({ pkg: 1, css: w + ".css", family: "Golos Text", weights: [w] })),
+  ...[500, 700].map((w) => ({ pkg: 2, css: w + ".css", family: "Oswald", weights: [w] })),
+  ...[400, 600].map((w) => ({ pkg: 3, css: w + ".css", family: "IBM Plex Mono", weights: [w] })),
 ];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fonts-"));
