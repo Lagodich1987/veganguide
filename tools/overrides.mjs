@@ -1,10 +1,9 @@
 // Свои заголовки и описания для поиска у отдельных страниц. node tools/overrides.mjs <папка сайта>
 // Список — в tools/seo-overrides.json: адрес → title и description.
-// Меняет только <head> этих страниц (title, og:title, description, og:description) и кладёт /seo.js,
-// который держит тот же title после работы скрипта сайта. Текст и вид страниц не меняются.
+// Меняет только <head> этих страниц (title, og:title, description, og:description). Текст и вид страниц не меняются.
+// Тот же title после работы скрипта сайта держит /site.js (его делает client.mjs из этого же списка).
 import fs from "node:fs";
 import path from "node:path";
-import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const DIR = process.argv[2];
@@ -31,22 +30,4 @@ for (const [p, o] of Object.entries(MAP)) {
   fs.writeFileSync(f, h);
 }
 
-// 2. /seo.js: после каждого перехода внутри сайта ставит тот же title, что в коде страницы
-const titles = Object.fromEntries(Object.entries(MAP).map(([p, o]) => [p, o.title]));
-const js = `(function(){var T=${JSON.stringify(titles)};function f(){var t=T[location.pathname];if(!t)return;document.title=t;var o=document.querySelector('meta[property="og:title"]');if(o)o.setAttribute("content",t)}window.addEventListener("vg:nav",f);f()})();\n`;
-fs.writeFileSync(path.join(DIR, "seo.js"), js);
-const ver = crypto.createHash("sha256").update(js).digest("hex").slice(0, 8);
-const re = /(<script src="\/app\.js\?v=[0-9a-f]+"><\/script>\n)/;
-let n = 0;
-(function walk(d) {
-  for (const x of fs.readdirSync(d)) {
-    const s = path.join(d, x);
-    if (fs.statSync(s).isDirectory()) { if (x !== "og" && x !== "fonts") walk(s); continue; }
-    if (!x.endsWith(".html")) continue;
-    let h = fs.readFileSync(s, "utf8").replace(/<script src="\/seo\.js\?v=[0-9a-f]+"><\/script>\n/g, "");
-    if (!re.test(h)) throw new Error("нет app.js в " + s);
-    fs.writeFileSync(s, h.replace(re, `$1<script src="/seo.js?v=${ver}"></script>\n`));
-    n++;
-  }
-})(DIR);
-console.log("свои заголовки:", Object.keys(MAP).length, "· seo.js на страницах:", n);
+console.log("свои заголовки:", Object.keys(MAP).length);
