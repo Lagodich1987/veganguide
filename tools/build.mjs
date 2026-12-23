@@ -151,7 +151,7 @@ const slug = (p) => p.replace(/^\/|\/$/g, "").replace(/\//g, "-");
 function headOf(html) { return html.slice(0, html.indexOf("<body>")); }
 function setMeta(head, re, val) { if (!re.test(head)) throw new Error("нет тега " + re); return head.replace(re, (_, a, b) => a + val + b); }
 
-const report = { created: [], bodyChanged: [], titleChanged: [], removed: [], h1less: [] };
+const report = { created: [], bodyChanged: [], textChanged: [], titleChanged: [], removed: [], h1less: [] };
 for (const p of Object.keys(pages).sort()) {
   const r = pages[p];
   const oldFile = path.join(OLD, p, "index.html");
@@ -186,6 +186,8 @@ for (const p of Object.keys(pages).sort()) {
     const old = fs.readFileSync(oldFile, "utf8");
     const ob = old.slice(old.indexOf("<body>"), old.indexOf("<script src=")).replace(/^<body>\n|\n$/g, "");
     if (ob !== r.body) report.bodyChanged.push(p);
+    // для lastmod не считаем правкой смену регистра букв (например, штампы капсом)
+    if (ob.toLowerCase() !== r.body.toLowerCase()) report.textChanged.push(p);
   }
   if (!r.h1.length) report.h1less.push(p);
   fs.mkdirSync(path.join(OUT, p), { recursive: true });
@@ -202,7 +204,7 @@ const oldMod = {};
 const oldMapFile = path.join(OLD, "sitemap.xml");
 if (fs.existsSync(oldMapFile))
   for (const m of fs.readFileSync(oldMapFile, "utf8").matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)) oldMod[m[1].replace(ORIGIN, "")] = m[2];
-const touched = new Set([...report.created, ...report.bodyChanged, ...report.titleChanged.map((t) => t[0])]);
+const touched = new Set([...report.created, ...report.textChanged, ...report.titleChanged.map((t) => t[0])]);
 const lastmod = (p) => (!touched.has(p) && oldMod[p]) || TODAY;
 fs.writeFileSync(path.join(OUT, "sitemap.xml"),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -212,4 +214,4 @@ report.version = VER; report.pages = Object.keys(pages).length; report.sitemap =
 report.lastmodToday = inMap.filter((p) => lastmod(p) === TODAY).length;
 report.needOg = Object.keys(pages).filter((p) => p !== "/" && canon(p) === p && !fs.existsSync(path.join(OUT, "og", slug(p) + ".jpg")));
 fs.writeFileSync(path.join(OUT, "..", "build-report.json"), JSON.stringify(report, null, 1));
-console.log(JSON.stringify({ ...report, bodyChanged: report.bodyChanged.length, h1less: report.h1less.length }, null, 1));
+console.log(JSON.stringify({ ...report, bodyChanged: report.bodyChanged.length, textChanged: report.textChanged, h1less: report.h1less.length }, null, 1));
