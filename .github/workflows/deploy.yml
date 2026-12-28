@@ -1,7 +1,6 @@
+# Запасная выкладка на GitHub Pages, только вручную. С 28.12.2026 сайт выкладывает Netlify (netlify.toml).
 name: Deploy
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

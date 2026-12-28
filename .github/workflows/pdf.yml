@@ -1,18 +1,16 @@
-# PDF-версия гайда: собирается после каждой успешной выкладки сайта и кладётся в релиз «pdf».
+# PDF-версия гайда: собирается, когда меняется сам сайт (site.zip или tools/), и кладётся в релиз «pdf».
 # Ссылка на сайте всегда одна: /releases/download/pdf/veganguide.pdf. Если сборка PDF упадёт, сайт это не затронет.
 name: PDF
 on:
-  workflow_run:
-    workflows: ["Deploy"]
-    types: [completed]
+  push:
     branches: [main]
+    paths: ["site.zip", "tools/**", ".github/workflows/pdf.yml"]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency: { group: pdf, cancel-in-progress: true }
 jobs:
   pdf:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
