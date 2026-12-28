@@ -10,3 +10,10 @@
 
 [build.environment]
   NODE_VERSION = "20"
+
+# Служебный адрес Netlify ведёт на основной домен, чтобы у сайта не было копии для поисковиков.
+[[redirects]]
+  from = "https://veganguide.netlify.app/*"
+  to = "https://veganguide.help/:splat"
+  status = 301
+  force = true
