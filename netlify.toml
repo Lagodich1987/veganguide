@@ -1,0 +1,12 @@
+# Сборка сайта на Netlify — те же шаги, что в .github/workflows/deploy.yml для GitHub Pages:
+# распаковать site.zip и прогнать tools/postbuild.mjs.
+[build]
+  command = "rm -rf _site && mkdir _site && unzip -q site.zip -d _site && node tools/postbuild.mjs _site"
+  publish = "_site"
+  # Собирать только когда меняется сам сайт (site.zip, tools/, этот файл).
+  # Правки seo-log.md и прочих заметок кредитов не тратят: Netlify пропускает сборку.
+  # Первая сборка (когда сравнивать не с чем) идёт всегда.
+  ignore = "[ \"$CACHED_COMMIT_REF\" = \"$COMMIT_REF\" ] && exit 1 || git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site.zip tools netlify.toml"
+
+[build.environment]
+  NODE_VERSION = "20"
